@@ -1,3 +1,4 @@
+import 'exceptions.dart';
 
 abstract class Produk {
   final String kode;
@@ -7,41 +8,24 @@ abstract class Produk {
   int _stok;
   bool tersedia;
 
-  Produk(
-      this.kode,
-      this.nama,
-      this.kategori,
-      double harga,
-      int stok,
-      )   : _harga = harga,
-        _stok = stok,
-        tersedia = stok > 0;
+  String? catatan;
+  DateTime? waktuRestockTerakhir;
+  Produk(this.kode, this.nama, this.kategori, this._harga, this._stok)
+      : tersedia = _stok > 0;
 
-  // Constructor produk baru (stok awal 0)
-  Produk.baru(
-      this.kode,
-      this.nama,
-      this.kategori,
-      double harga,
-      )   : _harga = harga,
-        _stok = 0,
-        tersedia = false;
+  Produk.baru(String kode, String nama, String kategori, double harga)
+      : this(kode, nama, kategori, harga, 0);
 
-  // Constructor produk dengan stok awal
   Produk.restok(
-      this.kode,
-      this.nama,
-      this.kategori,
+      String kode,
+      String nama,
+      String kategori,
       double harga,
       int stokAwal,
-      )   : _harga = harga,
-        _stok = stokAwal,
-        tersedia = stokAwal > 0;
+      ) : this(kode, nama, kategori, harga, stokAwal);
 
-  // Getter harga
   double get harga => _harga;
 
-  // Setter harga
   set harga(double nilai) {
     if (nilai < 0) {
       throw ArgumentError('Harga tidak boleh negatif');
@@ -49,36 +33,39 @@ abstract class Produk {
     _harga = nilai;
   }
 
-  // Getter stok
   int get stok => _stok;
-
-  // Setter stok
-  set stok(int nilai) {
-    if (nilai < 0) {
-      throw ArgumentError('Stok tidak boleh negatif');
-    }
-    _stok = nilai;
-    tersedia = _stok > 0;
-  }
 
   String tampilkanInfo(String prefix) =>
       '$prefix$nama - Rp${harga.toStringAsFixed(0)}';
 
   void tambahStok(int jumlah, [String? catatan]) {
-    stok += jumlah;
+    _stok += jumlah;
+    tersedia = _stok > 0;
+
+    waktuRestockTerakhir = DateTime.now();
+
     if (catatan != null) {
-      print('Catatan restok: $catatan');
+      this.catatan = catatan;
     }
+  }
+  void kurangiStok(int jumlah) {
+    if (jumlah > _stok) {
+      throw StokTidakCukupException(
+        'Stok $nama tidak cukup (tersedia: $_stok, diminta: $jumlah)',
+      );
+    }
+
+    _stok -= jumlah;
+    tersedia = _stok > 0;
   }
 
   void aturDiskon({required double persen, String? alasan}) {
-    if (persen < 0 || persen > 100) {
-      throw ArgumentError('Persen diskon harus antara 0 dan 100');
-    }
+    final potongan = _harga * persen / 100;
+    _harga -= potongan;
 
-    harga = harga - (harga * persen / 100);
     print(
-      'Diskon $persen% diterapkan${alasan != null ? ' ($alasan)' : ''}',
+      'Diskon $persen% diterapkan'
+          '${alasan != null ? ' ($alasan)' : ''}',
     );
   }
 
